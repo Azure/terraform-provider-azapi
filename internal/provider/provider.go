@@ -834,6 +834,7 @@ func (p Provider) ListResources(ctx context.Context) []func() list.ListResource 
 func (p Provider) Actions(ctx context.Context) []func() action.Action {
 	return []func() action.Action{
 		func() action.Action { return &services.AzapiResourceAction{} },
+		func() action.Action { return &services.AzapiDataPlaneAction{} },
 	}
 }
 
