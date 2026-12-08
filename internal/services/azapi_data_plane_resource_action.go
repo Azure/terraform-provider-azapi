@@ -18,7 +18,7 @@ import (
 	tffwdocs "github.com/magodo/terraform-plugin-framework-docs"
 )
 
-type AzapiDataPlaneActionModel struct {
+type AzapiDataPlaneResourceActionModel struct {
 	Type       types.String  `tfsdk:"type"`
 	ResourceId types.String  `tfsdk:"resource_id"`
 	Action     types.String  `tfsdk:"action"`
@@ -26,25 +26,25 @@ type AzapiDataPlaneActionModel struct {
 	Body       types.Dynamic `tfsdk:"body"`
 }
 
-type AzapiDataPlaneAction struct {
+type AzapiDataPlaneResourceAction struct {
 	ProviderData *clients.Client
 }
 
-var _ action.Action = &AzapiDataPlaneAction{}
-var _ action.ActionWithConfigure = &AzapiDataPlaneAction{}
-var _ tffwdocs.ActionWithRenderOption = &AzapiDataPlaneAction{}
+var _ action.Action = &AzapiDataPlaneResourceAction{}
+var _ action.ActionWithConfigure = &AzapiDataPlaneResourceAction{}
+var _ tffwdocs.ActionWithRenderOption = &AzapiDataPlaneResourceAction{}
 
-func (a *AzapiDataPlaneAction) Metadata(ctx context.Context, req action.MetadataRequest, resp *action.MetadataResponse) {
-	resp.TypeName = fmt.Sprintf("%s_data_plane_action", req.ProviderTypeName)
+func (a *AzapiDataPlaneResourceAction) Metadata(ctx context.Context, req action.MetadataRequest, resp *action.MetadataResponse) {
+	resp.TypeName = fmt.Sprintf("%s_data_plane_resource_action", req.ProviderTypeName)
 }
 
-func (a *AzapiDataPlaneAction) Configure(ctx context.Context, req action.ConfigureRequest, resp *action.ConfigureResponse) {
+func (a *AzapiDataPlaneResourceAction) Configure(ctx context.Context, req action.ConfigureRequest, resp *action.ConfigureResponse) {
 	if v, ok := req.ProviderData.(*clients.Client); ok {
 		a.ProviderData = v
 	}
 }
 
-func (a *AzapiDataPlaneAction) Schema(ctx context.Context, req action.SchemaRequest, resp *action.SchemaResponse) {
+func (a *AzapiDataPlaneResourceAction) Schema(ctx context.Context, req action.SchemaRequest, resp *action.SchemaResponse) {
 	resp.Schema = actionschema.Schema{
 		MarkdownDescription: "Perform an action using Azure data plane API.",
 		Attributes: map[string]actionschema.Attribute{
@@ -84,8 +84,8 @@ func (a *AzapiDataPlaneAction) Schema(ctx context.Context, req action.SchemaRequ
 	}
 }
 
-func (a *AzapiDataPlaneAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
-	var config AzapiDataPlaneActionModel
+func (a *AzapiDataPlaneResourceAction) Invoke(ctx context.Context, req action.InvokeRequest, resp *action.InvokeResponse) {
+	var config AzapiDataPlaneResourceActionModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -118,7 +118,7 @@ func (a *AzapiDataPlaneAction) Invoke(ctx context.Context, req action.InvokeRequ
 	defer cancel()
 
 	if resp.SendProgress != nil {
-		resp.SendProgress(action.InvokeProgressEvent{Message: "Invoking Azure data plane action"})
+		resp.SendProgress(action.InvokeProgressEvent{Message: "Invoking Azure data plane resource action"})
 	}
 
 	_, err = a.ProviderData.DataPlaneClient.Action(ctx, resourceID, config.Action.ValueString(), id.ApiVersion, method, requestBody, clients.RequestOptions{})
@@ -132,7 +132,7 @@ func (a *AzapiDataPlaneAction) Invoke(ctx context.Context, req action.InvokeRequ
 	}
 }
 
-func (a *AzapiDataPlaneAction) RenderOption() tffwdocs.ActionRenderOption {
+func (a *AzapiDataPlaneResourceAction) RenderOption() tffwdocs.ActionRenderOption {
 	return tffwdocs.ActionRenderOption{
 		Examples: []tffwdocs.Example{
 			{
@@ -168,7 +168,7 @@ resource "azapi_data_plane_resource" "key" {
   }
 }
 
-action "azapi_data_plane_action" "rotate_key" {
+action "azapi_data_plane_resource_action" "rotate_key" {
   config {
     type        = "Microsoft.KeyVault/vaults/keys@7.4"
     resource_id = azapi_data_plane_resource.key.id
@@ -183,7 +183,7 @@ resource "terraform_data" "rotation" {
   lifecycle {
     action_trigger {
       events  = [after_create, after_update]
-      actions = [action.azapi_data_plane_action.rotate_key]
+      actions = [action.azapi_data_plane_resource_action.rotate_key]
     }
   }
 }`,

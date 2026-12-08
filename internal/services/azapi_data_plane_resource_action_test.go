@@ -8,11 +8,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-type AzapiDataPlaneActionTest struct{}
+type AzapiDataPlaneResourceActionTest struct{}
 
-func TestAccAzapiDataPlaneAction_keyVaultKeyRotate(t *testing.T) {
-	data := acceptance.BuildTestData(t, "azapi_data_plane_action", "test")
-	r := AzapiDataPlaneActionTest{}
+func TestAccAzapiDataPlaneResourceAction_keyVaultKeyRotate(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azapi_data_plane_resource_action", "test")
+	r := AzapiDataPlaneResourceActionTest{}
 
 	data.DataSourceTest(t, []resource.TestStep{
 		{
@@ -22,7 +22,7 @@ func TestAccAzapiDataPlaneAction_keyVaultKeyRotate(t *testing.T) {
 	})
 }
 
-func (r AzapiDataPlaneActionTest) keyVaultKeyRotate(data acceptance.TestData) string {
+func (r AzapiDataPlaneResourceActionTest) keyVaultKeyRotate(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 data "azapi_client_config" "current" {}
 
@@ -94,7 +94,7 @@ resource "terraform_data" "initial_key" {
   }
 }
 
-action "azapi_data_plane_action" "test" {
+action "azapi_data_plane_resource_action" "test" {
   config {
     type        = "Microsoft.KeyVault/vaults/keys@7.4"
     resource_id = azapi_data_plane_resource.key.id
@@ -108,7 +108,7 @@ resource "terraform_data" "rotation" {
   lifecycle {
     action_trigger {
       events  = [after_create]
-      actions = [action.azapi_data_plane_action.test]
+      actions = [action.azapi_data_plane_resource_action.test]
     }
   }
 }
