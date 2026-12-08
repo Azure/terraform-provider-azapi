@@ -17,7 +17,13 @@ func TestAccAzapiDataPlaneResourceAction_keyVaultKeyRotate(t *testing.T) {
 	data.DataSourceTest(t, []resource.TestStep{
 		{
 			Config: r.keyVaultKeyRotate(data),
-			Check:  resource.TestCheckOutput("rotated", "true"),
+			ExternalProviders: map[string]resource.ExternalProvider{
+				"time": {
+					Source:            "hashicorp/time",
+					VersionConstraint: "0.12.0",
+				},
+			},
+			Check: resource.TestCheckOutput("rotated", "true"),
 		},
 	})
 }
@@ -113,13 +119,19 @@ resource "terraform_data" "rotation" {
   }
 }
 
+resource "time_sleep" "wait_for_rotation" {
+  create_duration = "15s"
+
+  depends_on = [terraform_data.rotation]
+}
+
 data "azapi_data_plane_resource" "rotated_key" {
   type                   = azapi_data_plane_resource.key.type
   parent_id              = azapi_data_plane_resource.key.parent_id
   name                   = azapi_data_plane_resource.key.name
   response_export_values = ["key.kid"]
 
-  depends_on = [terraform_data.rotation]
+  depends_on = [time_sleep.wait_for_rotation]
 }
 
 output "rotated" {
