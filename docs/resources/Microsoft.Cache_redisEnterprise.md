@@ -9,7 +9,7 @@ description: |-
 
 This article demonstrates how to use `azapi` provider to manage the Redis Enterprise Cluster resource in Azure.
 
-!> **Note:** Redis Enterprise (Microsoft.Cache/redisEnterprise) is also known as Azure Managed Redis. It requires a Microsoft.Cache/redisEnterprise/databases child resource to function properly. See https://learn.microsoft.com/azure/redis/overview for more information.
+!> **Note:** Redis Enterprise (Microsoft.Cache/redisEnterprise) is also known as Azure Managed Redis. It requires a Microsoft.Cache/redisEnterprise/databases child resource to function properly. See [Azure Managed Redis overview](https://learn.microsoft.com/azure/redis/overview) for more information.
 
 ## Example Usage
 
