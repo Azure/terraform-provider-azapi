@@ -1,11 +1,11 @@
 [
   {
-    "$type": "StringLiteralType",
-    "value": "default"
+    "$type": "StringType",
+    "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   },
   {
     "$type": "StringLiteralType",
-    "value": "Microsoft.EdgeOperator/observabilityConfiguration"
+    "value": "Microsoft.EdgeOperator/logCollections"
   },
   {
     "$type": "StringType"
@@ -16,7 +16,7 @@
   },
   {
     "$type": "ObjectType",
-    "name": "Microsoft.EdgeOperator/observabilityConfiguration",
+    "name": "Microsoft.EdgeOperator/logCollections",
     "properties": {
       "id": {
         "type": {
@@ -55,7 +55,7 @@
       },
       "systemData": {
         "type": {
-          "$ref": "#/10"
+          "$ref": "#/20"
         },
         "flags": 2,
         "description": "Azure Resource Manager metadata containing createdBy and modifiedBy information."
@@ -64,63 +64,98 @@
   },
   {
     "$type": "ObjectType",
-    "name": "ObservabilityConfigurationProperties",
+    "name": "LogCollectionProperties",
     "properties": {
-      "resourceGroup": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The resource group that owns the observability configuration."
-      },
-      "tenantId": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The Microsoft Entra tenant ID associated with the observability configuration."
-      },
-      "location": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The Azure region where the observability configuration applies."
-      },
-      "subscriptionId": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The customer Azure subscription ID associated with observability onboarding. This is distinct from the operator subscription ID in the request URI path."
-      },
-      "servicePrincipalId": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The Microsoft Entra application ID used for observability authentication."
-      },
-      "cloud": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The cloud environment name. Defaults to `AzureCloud` when omitted by the service."
-      },
-      "originalLocation": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 2,
-        "description": "The original Azure region when the service remapped the requested location."
-      },
       "provisioningState": {
         "type": {
-          "$ref": "#/9"
+          "$ref": "#/10"
         },
         "flags": 2,
-        "description": "The provisioning state of the resource."
+        "description": "The provisioning state derived from the log collection service's job state."
+      },
+      "jobStartTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The job start time in UTC, when available."
+      },
+      "jobEndTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The job completion time in UTC, when available."
+      },
+      "collectionStartTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The collection start time in UTC, when available in job history."
+      },
+      "collectionEndTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The collection completion time in UTC, when available in job history."
+      },
+      "logRangeStartTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The requested start of the log time range in UTC, when available in job history."
+      },
+      "logRangeEndTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The requested end of the log time range in UTC, when available in job history."
+      },
+      "jobType": {
+        "type": {
+          "$ref": "#/13"
+        },
+        "flags": 2,
+        "description": "The job type, when available in job history."
+      },
+      "storageKind": {
+        "type": {
+          "$ref": "#/16"
+        },
+        "flags": 2,
+        "description": "Where the collected logs are delivered, when available in job history."
+      },
+      "saveToPath": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The absolute UNC path to the destination file share where the collected logs\nare saved, for example `\\\\fileserver\\share\\logs`.\nPresent only when storageKind is FileShare."
+      },
+      "reason": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "A free-text description of why the job ran, when available in job history."
+      },
+      "error": {
+        "type": {
+          "$ref": "#/17"
+        },
+        "flags": 2,
+        "description": "The error details associated with the job. Omitted when the service reports no error."
+      },
+      "uploadDetails": {
+        "type": {
+          "$ref": "#/18"
+        },
+        "flags": 2,
+        "description": "The upload details associated with the job. Omitted when the service reports no upload details."
       }
     }
   },
@@ -137,6 +172,10 @@
     "value": "Canceled"
   },
   {
+    "$type": "StringLiteralType",
+    "value": "Running"
+  },
+  {
     "$type": "UnionType",
     "elements": [
       {
@@ -149,9 +188,113 @@
         "$ref": "#/8"
       },
       {
+        "$ref": "#/9"
+      },
+      {
         "$ref": "#/2"
       }
     ]
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "OnDemand"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Scheduled"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/11"
+      },
+      {
+        "$ref": "#/12"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Azure"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "FileShare"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/14"
+      },
+      {
+        "$ref": "#/15"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "ObjectType",
+    "name": "LogCollectionErrorDetails",
+    "properties": {
+      "code": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The service-defined error code. Omitted when no code is available."
+      },
+      "message": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The error message. Omitted when no message is available."
+      }
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "LogCollectionUploadDetails",
+    "properties": {
+      "uploadStartTime": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The upload start time in UTC. Omitted when unavailable."
+      },
+      "uploadSizeInMb": {
+        "type": {
+          "$ref": "#/19"
+        },
+        "flags": 2,
+        "description": "The size in megabytes of the collected logs, as reported by the log collection service."
+      },
+      "uploadNumberOfFiles": {
+        "type": {
+          "$ref": "#/19"
+        },
+        "flags": 2,
+        "description": "The number of collected log files, as reported by the log collection service."
+      },
+      "uploadDirectory": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The directory containing the uploaded logs. Omitted when unavailable."
+      }
+    }
+  },
+  {
+    "$type": "IntegerType"
   },
   {
     "$type": "ObjectType",
@@ -166,7 +309,7 @@
       },
       "createdByType": {
         "type": {
-          "$ref": "#/15"
+          "$ref": "#/25"
         },
         "flags": 0,
         "description": "The type of identity that created the resource."
@@ -187,7 +330,7 @@
       },
       "lastModifiedByType": {
         "type": {
-          "$ref": "#/20"
+          "$ref": "#/30"
         },
         "flags": 0,
         "description": "The type of identity that last modified the resource."
@@ -221,16 +364,16 @@
     "$type": "UnionType",
     "elements": [
       {
-        "$ref": "#/11"
+        "$ref": "#/21"
       },
       {
-        "$ref": "#/12"
+        "$ref": "#/22"
       },
       {
-        "$ref": "#/13"
+        "$ref": "#/23"
       },
       {
-        "$ref": "#/14"
+        "$ref": "#/24"
       },
       {
         "$ref": "#/2"
@@ -257,16 +400,16 @@
     "$type": "UnionType",
     "elements": [
       {
-        "$ref": "#/16"
+        "$ref": "#/26"
       },
       {
-        "$ref": "#/17"
+        "$ref": "#/27"
       },
       {
-        "$ref": "#/18"
+        "$ref": "#/28"
       },
       {
-        "$ref": "#/19"
+        "$ref": "#/29"
       },
       {
         "$ref": "#/2"
@@ -275,7 +418,7 @@
   },
   {
     "$type": "ResourceType",
-    "name": "Microsoft.EdgeOperator/observabilityConfiguration@2026-06-01-preview",
+    "name": "Microsoft.EdgeOperator/logCollections@2026-06-01-preview",
     "body": {
       "$ref": "#/4"
     },
