@@ -4,13 +4,17 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/Azure/terraform-provider-azapi/internal/acceptance"
 	"github.com/Azure/terraform-provider-azapi/internal/clients"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 type ActionResource struct{}
@@ -179,6 +183,88 @@ func TestAccActionResource_updateQueryParametersWhenDestroy(t *testing.T) {
 		{
 			Config: r.updateQueryParametersWhenDestroy(data, false),
 			Check:  resource.ComposeTestCheckFunc(),
+		},
+	})
+}
+
+func TestAccActionResource_tolerateError(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azapi_resource_action", "test")
+	r := ActionResource{}
+	addr := "azapi_resource_action.test"
+
+	data.DataSourceTest(t, []resource.TestStep{
+		{
+			Config: r.tolerateError("invalid", false),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectKnownValue(addr, tfjsonpath.New("error"), knownvalue.Null()),
+				},
+			},
+			ExpectError: regexp.MustCompile("RESPONSE 400"),
+		},
+		{
+			Config: r.tolerateError("invalid", true),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectUnknownValue(addr, tfjsonpath.New("error")),
+				},
+			},
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("exist"), knownvalue.Bool(false)),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("error").AtMapKey("status_code"), knownvalue.Int64Exact(400)),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("error").AtMapKey("body").AtMapKey("error").AtMapKey("code"), knownvalue.NotNull()),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("output"), knownvalue.Null()),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("sensitive_output"), knownvalue.Null()),
+			},
+		},
+		{
+			Config: r.tolerateError("invalid", true),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectEmptyPlan(),
+				},
+			},
+		},
+		{
+			Config: r.tolerateError("policyType eq 'BuiltIn'", false),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate),
+					plancheck.ExpectKnownValue(addr, tfjsonpath.New("error"), knownvalue.Null()),
+				},
+			},
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("exist"), knownvalue.Bool(true)),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("error"), knownvalue.Null()),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("output").AtMapKey("value"), knownvalue.NotNull()),
+			},
+		},
+		{
+			Config: r.tolerateError("invalid", true),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(addr, plancheck.ResourceActionUpdate),
+					plancheck.ExpectUnknownValue(addr, tfjsonpath.New("error")),
+				},
+			},
+			ConfigStateChecks: []statecheck.StateCheck{
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("exist"), knownvalue.Bool(false)),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("error").AtMapKey("status_code"), knownvalue.Int64Exact(400)),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("error").AtMapKey("body").AtMapKey("error").AtMapKey("code"), knownvalue.NotNull()),
+				statecheck.ExpectKnownValue(addr, tfjsonpath.New("output"), knownvalue.Null()),
+			},
+		},
+	})
+}
+
+func TestAccActionResource_tolerateErrorWhenDestroyInvalid(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azapi_resource_action", "test")
+	r := ActionResource{}
+
+	data.DataSourceTest(t, []resource.TestStep{
+		{
+			Config:      r.tolerateErrorWhenDestroy(),
+			ExpectError: regexp.MustCompile(`The argument "tolerate_error" is not supported when "when" is set to "destroy"`),
 		},
 	})
 }
@@ -515,4 +601,37 @@ resource "azapi_resource_action" "test" {
   ignore_not_found       = true
   response_export_values = ["*"]
 }`
+}
+
+func (r ActionResource) tolerateError(filter string, tolerate bool) string {
+	return fmt.Sprintf(`
+data "azapi_client_config" "current" {}
+
+resource "azapi_resource_action" "test" {
+  type        = "Microsoft.Authorization@2021-06-01"
+  resource_id = "/subscriptions/${data.azapi_client_config.current.subscription_id}/providers/Microsoft.Authorization"
+  action      = "policyDefinitions"
+  method      = "GET"
+  query_parameters = {
+    "$filter" = [%q]
+  }
+  tolerate_error         = %t
+  response_export_values = ["*"]
+}
+`, filter, tolerate)
+}
+
+func (r ActionResource) tolerateErrorWhenDestroy() string {
+	return `
+data "azapi_client_config" "current" {}
+
+resource "azapi_resource_action" "test" {
+  type           = "Microsoft.Authorization@2021-06-01"
+  resource_id    = "/subscriptions/${data.azapi_client_config.current.subscription_id}/providers/Microsoft.Authorization"
+  action         = "policyDefinitions"
+  method         = "GET"
+  when           = "destroy"
+  tolerate_error = true
+}
+`
 }

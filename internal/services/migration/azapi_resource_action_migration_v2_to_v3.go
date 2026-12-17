@@ -5,6 +5,7 @@ import (
 
 	"github.com/Azure/terraform-provider-azapi/internal/retry"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -116,6 +117,8 @@ func AzapiResourceActionMigrationV2ToV3(ctx context.Context) resource.StateUpgra
 				Locks                         types.List       `tfsdk:"locks"`
 				IgnoreNotFound                types.Bool       `tfsdk:"ignore_not_found"`
 				Exist                         types.Bool       `tfsdk:"exist"`
+				TolerateError                 types.Bool       `tfsdk:"tolerate_error"`
+				Error                         types.Object     `tfsdk:"error"`
 				ResponseExportValues          types.Dynamic    `tfsdk:"response_export_values"`
 				SensitiveResponseExportValues types.Dynamic    `tfsdk:"sensitive_response_export_values"`
 				Output                        types.Dynamic    `tfsdk:"output"`
@@ -144,6 +147,8 @@ func AzapiResourceActionMigrationV2ToV3(ctx context.Context) resource.StateUpgra
 				Locks:                         oldState.Locks,
 				IgnoreNotFound:                oldState.IgnoreNotFound,
 				Exist:                         oldState.Exist,
+				TolerateError:                 types.BoolValue(false),
+				Error:                         types.ObjectNull(map[string]attr.Type{"status_code": types.Int64Type, "body": types.DynamicType}),
 				ResponseExportValues:          oldState.ResponseExportValues,
 				SensitiveResponseExportValues: oldState.SensitiveResponseExportValues,
 				Output:                        oldState.Output,

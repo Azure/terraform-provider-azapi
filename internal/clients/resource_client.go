@@ -22,6 +22,19 @@ const (
 	moduleVersion = "v0.1.0"
 )
 
+// PollingError wraps an error returned while polling a long-running operation.
+type PollingError struct {
+	Err error
+}
+
+func (e *PollingError) Error() string {
+	return e.Err.Error()
+}
+
+func (e *PollingError) Unwrap() error {
+	return e.Err
+}
+
 type ResourceClient struct {
 	host string
 	pl   runtime.Pipeline
@@ -283,7 +296,7 @@ func (client *ResourceClient) Action(ctx context.Context, resourceID string, act
 			return resp, nil
 		}
 		if !client.shouldIgnorePollingError(err) {
-			return nil, err
+			return nil, &PollingError{Err: err}
 		}
 	}
 

@@ -1,12 +1,17 @@
 package services
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/terraform-provider-azapi/internal/clients"
 	"github.com/Azure/terraform-provider-azapi/internal/docstrings"
 	"github.com/Azure/terraform-provider-azapi/internal/locks"
@@ -23,6 +28,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -49,6 +55,8 @@ type ActionResourceModel struct {
 	Locks                         types.List       `tfsdk:"locks"`
 	IgnoreNotFound                types.Bool       `tfsdk:"ignore_not_found"`
 	Exist                         types.Bool       `tfsdk:"exist"`
+	TolerateError                 types.Bool       `tfsdk:"tolerate_error"`
+	Error                         types.Object     `tfsdk:"error"`
 	ResponseExportValues          types.Dynamic    `tfsdk:"response_export_values"`
 	SensitiveResponseExportValues types.Dynamic    `tfsdk:"sensitive_response_export_values"`
 	Output                        types.Dynamic    `tfsdk:"output"`
@@ -61,6 +69,11 @@ type ActionResourceModel struct {
 
 type ActionResource struct {
 	ProviderData *clients.Client
+}
+
+var actionErrorAttrTypes = map[string]attr.Type{
+	"status_code": types.Int64Type,
+	"body":        types.DynamicType,
 }
 
 var (
@@ -231,6 +244,28 @@ func (r *ActionResource) Schema(ctx context.Context, request resource.SchemaRequ
 				MarkdownDescription: "Indicates whether the resource action was successfully performed.",
 			},
 
+			"tolerate_error": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				Default:             defaults.BoolDefault(false),
+				MarkdownDescription: "Whether to tolerate API error response (i.e. non-2xx status code) of the `Create`/`Update` call. If set to `true` and the API returns a non-2xx status code, the error response will be stored in `error` instead of failing the action. This only applies to the main action request when `when` is `apply`, not polling or `Delete`.",
+			},
+
+			"error": schema.SingleNestedAttribute{
+				Computed:            true,
+				MarkdownDescription: "The error response of the action, which is only populated when `tolerate_error` is `true` and the API returns a non-2xx status code.",
+				Attributes: map[string]schema.Attribute{
+					"status_code": schema.Int64Attribute{
+						Computed:            true,
+						MarkdownDescription: "The HTTP status code of the error response.",
+					},
+					"body": schema.DynamicAttribute{
+						Computed:            true,
+						MarkdownDescription: "The body of the error response decoded as JSON.",
+					},
+				},
+			},
+
 			"output": schema.DynamicAttribute{
 				Computed:            true,
 				MarkdownDescription: docstrings.Output("azapi_resource_action"),
@@ -294,10 +329,19 @@ func (r *ActionResource) ModifyPlan(ctx context.Context, request resource.Modify
 		return
 	}
 
-	actionWillRun := plan.When.ValueString() == "apply"
+	if plan.TolerateError.ValueBool() && plan.When.ValueString() == "destroy" {
+		response.Diagnostics.AddError(
+			"Invalid configuration",
+			`The argument "tolerate_error" is not supported when "when" is set to "destroy".`,
+		)
+		return
+	}
+
+	actionWillRun := plan.When.IsUnknown() || plan.When.ValueString() == "apply"
 	// Preserve state by default; set unknown only when an apply-time action is expected.
 	if state != nil {
 		plan.Exist = state.Exist
+		plan.Error = state.Error
 	}
 
 	if state == nil || !dynamic.SemanticallyEqual(config.Body, state.Body) {
@@ -305,6 +349,7 @@ func (r *ActionResource) ModifyPlan(ctx context.Context, request resource.Modify
 		plan.SensitiveOutput = basetypes.NewDynamicUnknown()
 		if actionWillRun {
 			plan.Exist = basetypes.NewBoolUnknown()
+			plan.Error = types.ObjectUnknown(actionErrorAttrTypes)
 		}
 	} else {
 		plan.Output = state.Output
@@ -321,6 +366,7 @@ func (r *ActionResource) ModifyPlan(ctx context.Context, request resource.Modify
 			plan.Output = basetypes.NewDynamicUnknown()
 			plan.SensitiveOutput = basetypes.NewDynamicUnknown()
 			plan.Exist = basetypes.NewBoolUnknown()
+			plan.Error = types.ObjectUnknown(actionErrorAttrTypes)
 		}
 
 		diff, diags := ephemeralBodyChangeInPlan(ctx, request.Private, config.SensitiveBody, config.SensitiveBodyVersion, state.SensitiveBodyVersion)
@@ -333,8 +379,14 @@ func (r *ActionResource) ModifyPlan(ctx context.Context, request resource.Modify
 			plan.SensitiveOutput = basetypes.NewDynamicUnknown()
 			if actionWillRun {
 				plan.Exist = basetypes.NewBoolUnknown()
+				plan.Error = types.ObjectUnknown(actionErrorAttrTypes)
 			}
 		}
+	}
+
+	// If tolerate_error is false (or unset), or action won't run on apply, error will always be null.
+	if !actionWillRun || (!plan.TolerateError.IsUnknown() && !plan.TolerateError.ValueBool()) {
+		plan.Error = types.ObjectNull(actionErrorAttrTypes)
 	}
 
 	response.Diagnostics.Append(response.Plan.Set(ctx, plan)...)
@@ -372,6 +424,7 @@ func (r *ActionResource) Create(ctx context.Context, request resource.CreateRequ
 		model.Output = basetypes.NewDynamicNull()
 		model.SensitiveOutput = basetypes.NewDynamicNull()
 		model.Exist = basetypes.NewBoolNull()
+		model.Error = types.ObjectNull(actionErrorAttrTypes)
 		response.Diagnostics.Append(response.State.Set(ctx, model)...)
 	}
 }
@@ -430,6 +483,9 @@ func (r *ActionResource) Read(ctx context.Context, request resource.ReadRequest,
 	if state.When.IsNull() {
 		state.When = basetypes.NewStringValue("apply")
 	}
+	if state.TolerateError.IsNull() {
+		state.TolerateError = basetypes.NewBoolValue(false)
+	}
 
 	response.Diagnostics.Append(response.State.Set(ctx, state)...)
 }
@@ -471,24 +527,53 @@ func (r *ActionResource) Action(ctx context.Context, model ActionResourceModel, 
 	}
 	requestOptions.RetryOptions, requestOptions.LastRetryError = clients.NewRetryOptions(model.Retry)
 
-	client := r.ProviderData.ResourceClient
-	responseBody, err := client.Action(ctx, id.AzureResourceId, model.Action.ValueString(), id.ApiVersion, model.Method.ValueString(), requestBody, requestOptions)
-	model.Exist = basetypes.NewBoolValue(true)
-	if err != nil {
-		if utils.ResponseErrorWasNotFound(err) && model.IgnoreNotFound.ValueBool() {
-			model.Exist = basetypes.NewBoolValue(false)
-			tflog.Info(ctx, fmt.Sprintf("The resource %q was not found, but the ignore_not_found option is set to true so the error is being ignored.", id.ID()))
-		} else {
-			diagnostics.AddError("Failed to perform action", fmt.Errorf("performing action %s of %q: %+v", model.Action.ValueString(), id, err).Error())
-			return
-		}
-	}
-
 	resourceId := id.ID()
 	if actionName := model.Action.ValueString(); actionName != "" {
 		resourceId = fmt.Sprintf("%s/%s", id.ID(), actionName)
 	}
 	model.ID = basetypes.NewStringValue(resourceId)
+
+	client := r.ProviderData.ResourceClient
+	responseBody, err := client.Action(ctx, id.AzureResourceId, model.Action.ValueString(), id.ApiVersion, model.Method.ValueString(), requestBody, requestOptions)
+	model.Exist = basetypes.NewBoolValue(true)
+	model.Error = types.ObjectNull(actionErrorAttrTypes)
+	if err != nil {
+		var respErr *azcore.ResponseError
+		var pollingErr *clients.PollingError
+		switch {
+		case utils.ResponseErrorWasNotFound(err) && model.IgnoreNotFound.ValueBool():
+			model.Exist = basetypes.NewBoolValue(false)
+			tflog.Info(ctx, fmt.Sprintf("The resource %q was not found, but the ignore_not_found option is set to true so the error is being ignored.", id.ID()))
+		case model.When.ValueString() == "apply" && model.TolerateError.ValueBool() && !errors.As(err, &pollingErr) && errors.As(err, &respErr):
+			errBody, decodeErr := decodeErrorBody(respErr.RawResponse)
+			if decodeErr != nil {
+				diagnostics.AddError("Failed to decode error body", decodeErr.Error())
+				return
+			}
+			var diags diag.Diagnostics
+			model.Error, diags = types.ObjectValue(actionErrorAttrTypes, map[string]attr.Value{
+				"status_code": types.Int64Value(int64(respErr.StatusCode)),
+				"body":        errBody,
+			})
+			diagnostics.Append(diags...)
+			if diagnostics.HasError() {
+				return
+			}
+			model.Exist = basetypes.NewBoolValue(false)
+			model.Output = basetypes.NewDynamicNull()
+			model.SensitiveOutput = basetypes.NewDynamicNull()
+
+			diagnostics.Append(state.Set(ctx, model)...)
+			if diagnostics.HasError() {
+				return
+			}
+			setActionPrivateData(ctx, model, config, privateData, diagnostics)
+			return
+		default:
+			diagnostics.AddError("Failed to perform action", fmt.Errorf("performing action %s of %q: %+v", model.Action.ValueString(), id, err).Error())
+			return
+		}
+	}
 
 	output, err := buildOutputFromBody(responseBody, model.ResponseExportValues, nil)
 	if err != nil {
@@ -505,19 +590,46 @@ func (r *ActionResource) Action(ctx context.Context, model ActionResourceModel, 
 	model.SensitiveOutput = sensitiveOutput
 
 	diagnostics.Append(state.Set(ctx, model)...)
-
-	if privateData != nil {
-		if model.SensitiveBodyVersion.IsNull() {
-			writeOnlyBytes, err := dynamic.ToJSON(config.SensitiveBody)
-			if err != nil {
-				diagnostics.AddError("Invalid sensitive_body", err.Error())
-				return
-			}
-			diagnostics.Append(ephemeralBodyPrivateMgr.Set(ctx, privateData, writeOnlyBytes)...)
-		} else {
-			diagnostics.Append(ephemeralBodyPrivateMgr.Set(ctx, privateData, nil)...)
-		}
+	if diagnostics.HasError() {
+		return
 	}
+
+	setActionPrivateData(ctx, model, config, privateData, diagnostics)
+}
+
+func setActionPrivateData(ctx context.Context, model ActionResourceModel, config ActionResourceModel, privateData PrivateData, diagnostics *diag.Diagnostics) {
+	if privateData == nil {
+		return
+	}
+	if model.SensitiveBodyVersion.IsNull() {
+		writeOnlyBytes, err := dynamic.ToJSON(config.SensitiveBody)
+		if err != nil {
+			diagnostics.AddError("Invalid sensitive_body", err.Error())
+			return
+		}
+		diagnostics.Append(ephemeralBodyPrivateMgr.Set(ctx, privateData, writeOnlyBytes)...)
+	} else {
+		diagnostics.Append(ephemeralBodyPrivateMgr.Set(ctx, privateData, nil)...)
+	}
+}
+
+func decodeErrorBody(resp *http.Response) (types.Dynamic, error) {
+	if resp == nil {
+		return types.DynamicNull(), nil
+	}
+	payload, err := runtime.Payload(resp)
+	if err != nil {
+		return types.DynamicNull(), err
+	}
+	payload = bytes.TrimSpace(bytes.TrimPrefix(payload, []byte("\xef\xbb\xbf")))
+	if len(payload) == 0 || string(payload) == "null" {
+		return types.DynamicNull(), nil
+	}
+	errBody, err := dynamic.FromJSONImplied(payload)
+	if err != nil {
+		return types.DynamicNull(), err
+	}
+	return errBody, nil
 }
 
 func buildActionRequestBody(body types.Dynamic, sensitiveBody types.Dynamic, sensitiveBodyVersion types.Map, priorSensitiveBodyVersion types.Map) (interface{}, error) {

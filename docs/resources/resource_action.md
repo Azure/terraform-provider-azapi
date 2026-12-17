@@ -163,12 +163,14 @@ resource "azapi_resource_action" "stop" {
 
 	~> Use the state value when new value is functionally equivalent to the old and thus no change is required.
 - `timeouts` (Block) See [below for nested schema](#nested--timeouts).
+- `tolerate_error` (Boolean) Whether to tolerate API error response (i.e. non-2xx status code) of the `Create`/`Update` call. If set to `true` and the API returns a non-2xx status code, the error response will be stored in `error` instead of failing the action. This only applies to the main action request when `when` is `apply`, not polling or `Delete`. Defaults to `false`.
 - `when` (String) When to perform the action. Defaults to `apply`.
 
 	-> Value must be one of: ["apply" "destroy"].
 
 ### Read-Only
 
+- `error` (Object) The error response of the action, which is only populated when `tolerate_error` is `true` and the API returns a non-2xx status code. See [below for nested schema](#nested--error).
 - `exist` (Boolean) Indicates whether the resource action was successfully performed.
 - `id` (String) The ID of the Azure resource.
 
@@ -204,6 +206,13 @@ resource "azapi_resource_action" "stop" {
 	```
 
 
+<a id="nested--error"></a>
+### Nested Schema for `error`
+
+Read-Only:
+
+- `body` (Dynamic) The body of the error response decoded as JSON.
+- `status_code` (Int64) The HTTP status code of the error response.
 <a id="nested--retry"></a>
 ### Nested Schema for `retry`
 
