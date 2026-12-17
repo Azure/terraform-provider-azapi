@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/terraform-provider-azapi/internal/clients"
 	"github.com/Azure/terraform-provider-azapi/internal/docstrings"
@@ -538,21 +537,20 @@ func (r *ActionResource) Action(ctx context.Context, model ActionResourceModel, 
 	model.Exist = basetypes.NewBoolValue(true)
 	model.Error = types.ObjectNull(actionErrorAttrTypes)
 	if err != nil {
-		var respErr *azcore.ResponseError
-		var pollingErr *clients.PollingError
+		var actionRespErr *clients.ActionResponseError
 		switch {
 		case utils.ResponseErrorWasNotFound(err) && model.IgnoreNotFound.ValueBool():
 			model.Exist = basetypes.NewBoolValue(false)
 			tflog.Info(ctx, fmt.Sprintf("The resource %q was not found, but the ignore_not_found option is set to true so the error is being ignored.", id.ID()))
-		case model.When.ValueString() == "apply" && model.TolerateError.ValueBool() && !errors.As(err, &pollingErr) && errors.As(err, &respErr):
-			errBody, decodeErr := decodeErrorBody(respErr.RawResponse)
+		case model.When.ValueString() == "apply" && model.TolerateError.ValueBool() && errors.As(err, &actionRespErr):
+			errBody, decodeErr := decodeErrorBody(actionRespErr.Err.RawResponse)
 			if decodeErr != nil {
 				diagnostics.AddError("Failed to decode error body", decodeErr.Error())
 				return
 			}
 			var diags diag.Diagnostics
 			model.Error, diags = types.ObjectValue(actionErrorAttrTypes, map[string]attr.Value{
-				"status_code": types.Int64Value(int64(respErr.StatusCode)),
+				"status_code": types.Int64Value(int64(actionRespErr.Err.StatusCode)),
 				"body":        errBody,
 			})
 			diagnostics.Append(diags...)

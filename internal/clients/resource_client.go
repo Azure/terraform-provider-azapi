@@ -22,16 +22,18 @@ const (
 	moduleVersion = "v0.1.0"
 )
 
-// PollingError wraps an error returned while polling a long-running operation.
-type PollingError struct {
-	Err error
+// ActionResponseError wraps an *azcore.ResponseError returned directly by the
+// main HTTP request of ResourceClient.Action, distinguishing it from auxiliary
+// pipeline errors (e.g. policy token acquisition) and LRO polling errors.
+type ActionResponseError struct {
+	Err *azcore.ResponseError
 }
 
-func (e *PollingError) Error() string {
+func (e *ActionResponseError) Error() string {
 	return e.Err.Error()
 }
 
-func (e *PollingError) Unwrap() error {
+func (e *ActionResponseError) Unwrap() error {
 	return e.Err
 }
 
@@ -283,7 +285,12 @@ func (client *ResourceClient) Action(ctx context.Context, resourceID string, act
 		return nil, WrapContextError(err, options.LastRetryError)
 	}
 	if !runtime.HasStatusCode(resp, http.StatusOK, http.StatusCreated, http.StatusAccepted, http.StatusNoContent) {
-		return nil, runtime.NewResponseError(resp)
+		respErr := runtime.NewResponseError(resp)
+		var azRespErr *azcore.ResponseError
+		if errors.As(respErr, &azRespErr) {
+			return nil, &ActionResponseError{Err: azRespErr}
+		}
+		return nil, respErr
 	}
 
 	var responseBody interface{}
@@ -296,7 +303,7 @@ func (client *ResourceClient) Action(ctx context.Context, resourceID string, act
 			return resp, nil
 		}
 		if !client.shouldIgnorePollingError(err) {
-			return nil, &PollingError{Err: err}
+			return nil, err
 		}
 	}
 
