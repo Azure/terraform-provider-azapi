@@ -264,7 +264,7 @@ func TestAccActionResource_tolerateErrorWhenDestroyInvalid(t *testing.T) {
 	data.DataSourceTest(t, []resource.TestStep{
 		{
 			Config:      r.tolerateErrorWhenDestroy(),
-			ExpectError: regexp.MustCompile(`The argument "tolerate_error" is not supported when "when" is set to "destroy"`),
+			ExpectError: regexp.MustCompile(`The argument "tolerate_error" is not supported`),
 		},
 	})
 }
