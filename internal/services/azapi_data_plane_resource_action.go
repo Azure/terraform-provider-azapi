@@ -7,6 +7,7 @@ import (
 
 	"github.com/Azure/terraform-provider-azapi/internal/clients"
 	"github.com/Azure/terraform-provider-azapi/internal/docstrings"
+	"github.com/Azure/terraform-provider-azapi/internal/services/common"
 	"github.com/Azure/terraform-provider-azapi/internal/services/myvalidator"
 	"github.com/Azure/terraform-provider-azapi/internal/services/parse"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -24,6 +25,7 @@ type AzapiDataPlaneResourceActionModel struct {
 	Action     types.String  `tfsdk:"action"`
 	Method     types.String  `tfsdk:"method"`
 	Body       types.Dynamic `tfsdk:"body"`
+	Headers    types.Map     `tfsdk:"headers"`
 }
 
 type AzapiDataPlaneResourceAction struct {
@@ -80,6 +82,11 @@ func (a *AzapiDataPlaneResourceAction) Schema(ctx context.Context, req action.Sc
 					myvalidator.DynamicIsNotStringValidator(),
 				},
 			},
+			"headers": actionschema.MapAttribute{
+				Optional:            true,
+				ElementType:         types.StringType,
+				MarkdownDescription: "Headers to include in the request. When a body is provided, the default `Content-Type` is `application/json`.",
+			},
 		},
 	}
 }
@@ -121,7 +128,9 @@ func (a *AzapiDataPlaneResourceAction) Invoke(ctx context.Context, req action.In
 		resp.SendProgress(action.InvokeProgressEvent{Message: "Invoking Azure data plane resource action"})
 	}
 
-	_, err = a.ProviderData.DataPlaneClient.Action(ctx, resourceID, config.Action.ValueString(), id.ApiVersion, method, requestBody, clients.RequestOptions{})
+	_, err = a.ProviderData.DataPlaneClient.Action(ctx, resourceID, config.Action.ValueString(), id.ApiVersion, method, requestBody, clients.RequestOptions{
+		Headers: common.AsMapOfString(config.Headers),
+	})
 	if err != nil {
 		resp.Diagnostics.AddError("Failed to perform action", fmt.Sprintf("performing action %s of %q: %+v", config.Action.ValueString(), resourceID, err))
 		return
@@ -184,6 +193,27 @@ resource "terraform_data" "rotation" {
     action_trigger {
       events  = [after_create, after_update]
       actions = [action.azapi_data_plane_resource_action.rotate_key]
+    }
+  }
+}`,
+			},
+			{
+				HCL: `
+action "azapi_data_plane_resource_action" "agent_details" {
+  config {
+    type        = "Microsoft.Foundry/agents@v1"
+    resource_id = azapi_data_plane_resource.agent.id
+    method      = "PATCH"
+    headers = {
+      Content-Type     = "application/merge-patch+json"
+      Foundry-Features = "ExternalAgents=V1Preview,MicrosoftCopilot=V1Preview"
+    }
+    body = {
+      agent_card = {
+        version     = "1.0"
+        description = "Example"
+        skills      = []
+      }
     }
   }
 }`,
