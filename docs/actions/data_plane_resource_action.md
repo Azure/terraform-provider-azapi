@@ -65,6 +65,27 @@ resource "terraform_data" "rotation" {
 }
 ```
 
+```terraform
+action "azapi_data_plane_resource_action" "agent_details" {
+  config {
+    type        = "Microsoft.Foundry/agents@v1"
+    resource_id = azapi_data_plane_resource.agent.id
+    method      = "PATCH"
+    headers = {
+      Content-Type     = "application/merge-patch+json"
+      Foundry-Features = "ExternalAgents=V1Preview,MicrosoftCopilot=V1Preview"
+    }
+    body = {
+      agent_card = {
+        version     = "1.0"
+        description = "Example"
+        skills      = []
+      }
+    }
+  }
+}
+```
+
 ## Schema
 
 ### Required
@@ -82,6 +103,7 @@ resource "terraform_data" "rotation" {
 - `body` (Dynamic) A dynamic attribute that contains the request body.
 
 	-> Ensure the dynamic value is not a string.
+- `headers` (Map of String) Headers to include in the request. When a body is provided, the default `Content-Type` is `application/json`.
 - `method` (String) HTTP method for the action. Defaults to POST.
 
 	-> Value must be one of: ["POST" "PATCH" "PUT" "DELETE"].

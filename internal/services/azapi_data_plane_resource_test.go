@@ -31,6 +31,11 @@ func TestAccDataPlaneResource_appConfigKeyValues(t *testing.T) {
 				check.That(data.ResourceName).ExistsInAzure(r),
 			),
 		},
+		{
+			Config:            r.appConfigKeyValuesConditionalAction(data),
+			ExternalProviders: externalProvidersAzurerm(),
+			ExpectError:       regexp.MustCompile(`(?s)Failed to perform action.*412`),
+		},
 	})
 }
 
@@ -431,6 +436,36 @@ resource "azapi_data_plane_resource" "test" {
   ]
 }
 `, data.LocationPrimary, data.RandomString)
+}
+
+func (r DataPlaneResource) appConfigKeyValuesConditionalAction(data acceptance.TestData) string {
+	return r.appConfigKeyValues(data) + `
+action "azapi_data_plane_resource_action" "conditional_update" {
+  config {
+    type        = "Microsoft.AppConfiguration/configurationStores/keyValues@1.0"
+    resource_id = azapi_data_plane_resource.test.id
+    method      = "PUT"
+    headers = {
+      Content-Type  = "application/vnd.microsoft.appconfig.kv+json"
+      If-None-Match = "*"
+    }
+    body = {
+      value = "updated"
+    }
+  }
+}
+
+resource "terraform_data" "conditional_update" {
+  input = azapi_data_plane_resource.test.id
+
+  lifecycle {
+    action_trigger {
+      events  = [after_create]
+      actions = [action.azapi_data_plane_resource_action.conditional_update]
+    }
+  }
+}
+`
 }
 
 func (r DataPlaneResource) purviewClassification(data acceptance.TestData) string {
