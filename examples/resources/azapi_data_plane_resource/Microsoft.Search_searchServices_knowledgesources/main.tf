@@ -118,7 +118,7 @@ resource "azapi_data_plane_resource" "index" {
 }
 
 resource "azapi_data_plane_resource" "example" {
-  type      = "Microsoft.Search/searchServices/knowledgesources@2025-11-01-preview"
+  type      = "Microsoft.Search/searchServices/knowledgesources@2026-10-01"
   parent_id = "${azapi_resource.searchService.name}.search.windows.net"
   name      = "myknowledgesource"
   body = {

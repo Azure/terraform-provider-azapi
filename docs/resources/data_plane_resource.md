@@ -288,8 +288,8 @@ Optional:
 | Microsoft.Search/searchServices/datasources | /datasources('{dataSourceName}') | {searchServiceName}.search.windows.net                                                      |
 | Microsoft.Search/searchServices/indexers | /indexers('{indexerName}') | {searchServiceName}.search.windows.net                                                      |
 | Microsoft.Search/searchServices/indexes | /indexes('{indexName}') | {searchServiceName}.search.windows.net                                                      |
-| Microsoft.Search/searchServices/knowledgebases | /knowledgebases/{knowledgeBaseName} | {searchServiceName}.search.windows.net                                                      |
-| Microsoft.Search/searchServices/knowledgesources | /knowledgesources/{knowledgeSourceName} | {searchServiceName}.search.windows.net                                                      |
+| Microsoft.Search/searchServices/knowledgebases | /knowledgebases('{knowledgeBaseName}') | {searchServiceName}.search.windows.net                                                      |
+| Microsoft.Search/searchServices/knowledgesources | /knowledgesources('{knowledgeSourceName}') | {searchServiceName}.search.windows.net                                                      |
 | Microsoft.Search/searchServices/skillsets | /skillsets('{skillsetName}') | {searchServiceName}.search.windows.net                                                      |
 | Microsoft.Search/searchServices/synonymmaps | /synonymmaps('{synonymMapName}') | {searchServiceName}.search.windows.net                                                      |
 | Microsoft.Storage/storageAccounts/tableServices/tables | /Tables('{tableName}') | {storageAccountName}.table.core.windows.net                                                 |
@@ -1390,7 +1390,7 @@ resource "azapi_data_plane_resource" "index" {
 }
 
 resource "azapi_data_plane_resource" "knowledgeSource" {
-  type      = "Microsoft.Search/searchServices/knowledgesources@2025-11-01-preview"
+  type      = "Microsoft.Search/searchServices/knowledgesources@2026-10-01"
   parent_id = "${azapi_resource.searchService.name}.search.windows.net"
   name      = "myknowledgesource"
   body = {
@@ -1407,7 +1407,7 @@ resource "azapi_data_plane_resource" "knowledgeSource" {
 }
 
 resource "azapi_data_plane_resource" "example" {
-  type      = "Microsoft.Search/searchServices/knowledgebases@2025-11-01-preview"
+  type      = "Microsoft.Search/searchServices/knowledgebases@2026-10-01"
   parent_id = "${azapi_resource.searchService.name}.search.windows.net"
   name      = "myknowledgebase"
   body = {
@@ -1542,7 +1542,7 @@ resource "azapi_data_plane_resource" "index" {
 }
 
 resource "azapi_data_plane_resource" "example" {
-  type      = "Microsoft.Search/searchServices/knowledgesources@2025-11-01-preview"
+  type      = "Microsoft.Search/searchServices/knowledgesources@2026-10-01"
   parent_id = "${azapi_resource.searchService.name}.search.windows.net"
   name      = "myknowledgesource"
   body = {
