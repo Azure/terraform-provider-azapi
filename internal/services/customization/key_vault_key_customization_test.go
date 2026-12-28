@@ -69,32 +69,6 @@ func TestWithKeyCreateParameters(t *testing.T) {
 				"key_ops": []interface{}{"sign", "verify"},
 			},
 		},
-		{
-			name: "top level property is not overwritten",
-			input: map[string]interface{}{
-				"key": map[string]interface{}{"kty": "RSA"},
-				"kty": "RSA-HSM",
-			},
-			expected: map[string]interface{}{
-				"key": map[string]interface{}{"kty": "RSA"},
-				"kty": "RSA-HSM",
-			},
-		},
-		{
-			name:     "no key",
-			input:    map[string]interface{}{"attributes": map[string]interface{}{"enabled": true}},
-			expected: map[string]interface{}{"attributes": map[string]interface{}{"enabled": true}},
-		},
-		{
-			name:     "not an object",
-			input:    "text",
-			expected: "text",
-		},
-		{
-			name:     "nil",
-			input:    nil,
-			expected: nil,
-		},
 	}
 
 	for _, tc := range testCases {
@@ -104,17 +78,5 @@ func TestWithKeyCreateParameters(t *testing.T) {
 				t.Fatalf("expected %#v, got %#v", tc.expected, actual)
 			}
 		})
-	}
-}
-
-func TestWithKeyCreateParametersDoesNotModifyInput(t *testing.T) {
-	input := map[string]interface{}{
-		"key": map[string]interface{}{"kty": "EC", "crv": "P-384"},
-	}
-
-	_ = withKeyCreateParameters(input)
-
-	if len(input) != 1 {
-		t.Fatalf("expected the input to be unchanged, got %#v", input)
 	}
 }

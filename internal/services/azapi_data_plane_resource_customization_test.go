@@ -34,12 +34,22 @@ func TestAccDataPlaneResource_keyVaultKey(t *testing.T) {
 		},
 		{
 			// Key Vault can't change the size of an existing key, so replace_triggers_refs replaces it.
-			Config:             r.keyVaultKeySizeChanged(data),
+			Config:             r.keyVaultKeySizeChanged(data, `["kty", "key_size", "crv", "public_exponent"]`),
 			PlanOnly:           true,
 			ExpectNonEmptyPlan: true,
 			ConfigPlanChecks: resource.ConfigPlanChecks{
 				PostApplyPreRefresh: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionReplace),
+				},
+			},
+		},
+		{
+			// Without replace_triggers_refs, Key Vault ignores the new size, so the plan still shows it after apply.
+			Config:             r.keyVaultKeySizeChanged(data, "null"),
+			ExpectNonEmptyPlan: true,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PostApplyPostRefresh: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate),
 				},
 			},
 		},
@@ -114,7 +124,7 @@ resource "azapi_data_plane_resource" "test" {
 }`, r.keyVaultKeyTemplate(data), data.RandomString)
 }
 
-func (r DataPlaneResource) keyVaultKeySizeChanged(data acceptance.TestData) string {
+func (r DataPlaneResource) keyVaultKeySizeChanged(data acceptance.TestData, replaceTriggersRefs string) string {
 	return fmt.Sprintf(`
 %[1]s
 
@@ -133,12 +143,12 @@ resource "azapi_data_plane_resource" "test" {
       environment = "test"
     }
   }
-  replace_triggers_refs = ["kty", "key_size", "crv", "public_exponent"]
+  replace_triggers_refs = %[3]s
 
   depends_on = [
     azapi_resource_action.add_accesspolicy
   ]
-}`, r.keyVaultKeyTemplate(data), data.RandomString)
+}`, r.keyVaultKeyTemplate(data), data.RandomString, replaceTriggersRefs)
 }
 
 func (r DataPlaneResource) keyVaultKeyTemplate(data acceptance.TestData) string {
