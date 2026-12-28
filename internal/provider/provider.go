@@ -834,6 +834,7 @@ func (p Provider) ListResources(ctx context.Context) []func() list.ListResource 
 func (p Provider) Actions(ctx context.Context) []func() action.Action {
 	return []func() action.Action{
 		func() action.Action { return &services.AzapiResourceAction{} },
+		func() action.Action { return &services.AzapiDataPlaneResourceAction{} },
 	}
 }
 
@@ -940,7 +941,7 @@ description: |-
 
 # AzAPI Provider
 
-The AzAPI provider is a very thin layer on top of the [Azure ARM REST APIs](https://learn.microsoft.com/rest/api/azure). This provider complements the [AzureRM provider](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs) by enabling the management of Azure resources that are not yet or may never be supported in the AzureRM provider such as private/public preview services and features.
+The AzAPI provider is a very thin layer on top of the [Azure ARM REST APIs](https://learn.microsoft.com/rest/api/azure) and data plane APIs. This provider complements the [AzureRM provider](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs) by enabling the management of Azure resources that are not yet or may never be supported in the AzureRM provider such as private/public preview services and features.
 
 Following example highlight the main differences between AzAPI and AzureRM for a storage account resource:
 

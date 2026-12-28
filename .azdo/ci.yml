@@ -31,10 +31,28 @@ jobs:
           cd "$BUILD_SOURCESDIRECTORY"
           make tools
         displayName: "Install Dependencies"
-      - task: TerraformInstaller@1
+      # Unable to use TerraformInstaller@1 due to lack of Node 24 support.
+      # https://github.com/microsoft/azure-pipelines-terraform/issues/384
+      - bash: |
+          #!/usr/bin/env bash
+          set -euo pipefail
+          terraform_version="1.14.9"
+          archive="terraform_${terraform_version}_linux_amd64.zip"
+          checksums="terraform_${terraform_version}_SHA256SUMS"
+          download_url="https://releases.hashicorp.com/terraform/${terraform_version}"
+          install_dir="${AGENT_TEMPDIRECTORY}/terraform/${terraform_version}"
+          download_dir="$(mktemp -d)"
+          trap 'rm -rf "$download_dir"' EXIT
+          curl --fail --silent --show-error --location --retry 3 "${download_url}/${archive}" -o "${download_dir}/${archive}"
+          curl --fail --silent --show-error --location --retry 3 "${download_url}/${checksums}" -o "${download_dir}/${checksums}"
+          cd "$download_dir"
+          awk -v archive="$archive" '$2 == archive' "$checksums" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+          mkdir -p "$install_dir"
+          unzip -o "$archive" -d "$install_dir"
+          "${install_dir}/terraform" version
+          echo "##vso[task.prependpath]${install_dir}"
         displayName: "Install Terraform"
-        inputs:
-          terraformVersion: "1.14.9"
       - bash: |
           #!/usr/bin/env bash
           set -euo pipefail
