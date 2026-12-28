@@ -52,6 +52,13 @@ func TestAccDataPlaneResource_keyVaultKeyRotationPolicy(t *testing.T) {
 				},
 			},
 		},
+		{
+			// A DELETE request to the rotation policy URL deletes the key, so check that the key still exists.
+			Config: r.keyVaultKeyWithoutRotationPolicy(data),
+			Check: resource.ComposeTestCheckFunc(
+				check.That("azapi_data_plane_resource.key").ExistsInAzure(r),
+			),
+		},
 	})
 }
 
@@ -119,54 +126,6 @@ resource "azapi_data_plane_resource" "test" {
 }`, r.keyVaultKeyTemplate(data), data.RandomString)
 }
 
-func (r DataPlaneResource) keyVaultKeyRotationPolicy(data acceptance.TestData, timeAfterCreate string) string {
-	return fmt.Sprintf(`
-%[1]s
-
-resource "azapi_data_plane_resource" "key" {
-  type      = "Microsoft.KeyVault/vaults/keys@7.4"
-  parent_id = trimsuffix(trimprefix(azapi_resource.vault.output.vaultUri, "https://"), "/")
-  name      = "acctest%[2]s"
-  body = {
-    kty      = "RSA"
-    key_size = 2048
-    key_ops  = ["wrapKey", "unwrapKey"]
-  }
-
-  depends_on = [
-    azapi_resource_action.add_accesspolicy
-  ]
-}
-
-resource "azapi_data_plane_resource" "test" {
-  type      = "Microsoft.KeyVault/vaults/keys/rotationPolicy@7.4"
-  parent_id = azapi_data_plane_resource.key.id
-  body = {
-    lifetimeActions = [
-      {
-        trigger = {
-          timeAfterCreate = "%[3]s"
-        }
-        action = {
-          type = "Rotate"
-        }
-      },
-      {
-        trigger = {
-          timeBeforeExpiry = "P30D"
-        }
-        action = {
-          type = "Notify"
-        }
-      },
-    ]
-    attributes = {
-      expiryTime = "P1Y"
-    }
-  }
-}`, r.keyVaultKeyTemplate(data), data.RandomString, timeAfterCreate)
-}
-
 func (r DataPlaneResource) keyVaultKeyTemplate(data acceptance.TestData) string {
 	return fmt.Sprintf(`
 data "azapi_client_config" "current" {}
@@ -227,6 +186,59 @@ resource "azapi_resource_action" "add_accesspolicy" {
 
 
 `, data.LocationPrimary, data.RandomString)
+}
+
+func (r DataPlaneResource) keyVaultKeyWithoutRotationPolicy(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%[1]s
+
+resource "azapi_data_plane_resource" "key" {
+  type      = "Microsoft.KeyVault/vaults/keys@7.4"
+  parent_id = trimsuffix(trimprefix(azapi_resource.vault.output.vaultUri, "https://"), "/")
+  name      = "acctest%[2]s"
+  body = {
+    kty      = "RSA"
+    key_size = 2048
+    key_ops  = ["wrapKey", "unwrapKey"]
+  }
+
+  depends_on = [
+    azapi_resource_action.add_accesspolicy
+  ]
+}`, r.keyVaultKeyTemplate(data), data.RandomString)
+}
+
+func (r DataPlaneResource) keyVaultKeyRotationPolicy(data acceptance.TestData, timeAfterCreate string) string {
+	return fmt.Sprintf(`
+%[1]s
+
+resource "azapi_data_plane_resource" "test" {
+  type      = "Microsoft.KeyVault/vaults/keys/rotationPolicy@7.4"
+  parent_id = azapi_data_plane_resource.key.id
+  body = {
+    lifetimeActions = [
+      {
+        trigger = {
+          timeAfterCreate = "%[2]s"
+        }
+        action = {
+          type = "Rotate"
+        }
+      },
+      {
+        trigger = {
+          timeBeforeExpiry = "P30D"
+        }
+        action = {
+          type = "Notify"
+        }
+      },
+    ]
+    attributes = {
+      expiryTime = "P1Y"
+    }
+  }
+}`, r.keyVaultKeyWithoutRotationPolicy(data), timeAfterCreate)
 }
 
 func (r DataPlaneResource) foundryAgent(data acceptance.TestData) string {
