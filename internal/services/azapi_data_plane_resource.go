@@ -353,8 +353,9 @@ func (r *DataPlaneResource) ModifyPlan(ctx context.Context, request resource.Mod
 
 	response.Diagnostics.Append(response.Plan.Set(ctx, plan)...)
 
-	// Check if any paths in replace_triggers_refs have changed
-	if state != nil && plan != nil && !plan.ReplaceTriggersRefs.IsNull() {
+	// Check if any paths in replace_triggers_refs have changed. After an import the body in the state is null, so there
+	// are no previous values to compare with.
+	if state != nil && plan != nil && !state.Body.IsNull() && !plan.ReplaceTriggersRefs.IsNull() {
 		refPaths := make(map[string]string)
 		for pathIndex, refPath := range common.AsStringList(plan.ReplaceTriggersRefs) {
 			refPaths[fmt.Sprintf("%d", pathIndex)] = refPath
