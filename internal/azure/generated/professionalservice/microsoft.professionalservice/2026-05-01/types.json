@@ -1,0 +1,787 @@
+[
+  {
+    "$type": "StringType",
+    "pattern": "^[a-zA-Z0-9-]{3,24}$"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Microsoft.ProfessionalService/resources"
+  },
+  {
+    "$type": "StringType"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "2026-05-01"
+  },
+  {
+    "$type": "ObjectType",
+    "name": "Microsoft.ProfessionalService/resources",
+    "properties": {
+      "id": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 10,
+        "description": "The resource id"
+      },
+      "name": {
+        "type": {
+          "$ref": "#/0"
+        },
+        "flags": 9,
+        "description": "The resource name"
+      },
+      "type": {
+        "type": {
+          "$ref": "#/1"
+        },
+        "flags": 10,
+        "description": "The resource type"
+      },
+      "apiVersion": {
+        "type": {
+          "$ref": "#/3"
+        },
+        "flags": 10,
+        "description": "The resource api version"
+      },
+      "properties": {
+        "type": {
+          "$ref": "#/5"
+        },
+        "flags": 0,
+        "description": "The resource-specific properties for this resource."
+      },
+      "tags": {
+        "type": {
+          "$ref": "#/26"
+        },
+        "flags": 0,
+        "description": "Resource tags."
+      },
+      "location": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 1,
+        "description": "The geo-location where the resource lives"
+      },
+      "systemData": {
+        "type": {
+          "$ref": "#/27"
+        },
+        "flags": 2,
+        "description": "Azure Resource Manager metadata containing createdBy and modifiedBy information."
+      }
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ProfessionalServiceResourceProperties",
+    "properties": {
+      "provisioningState": {
+        "type": {
+          "$ref": "#/12"
+        },
+        "flags": 2,
+        "description": "The status of the last provisioning operation performed on the resource."
+      },
+      "assetId": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The Professional Service asset identifier. Server-assigned unique identifier for the marketplace subscription."
+      },
+      "description": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "Optional description. Used as subscription display name by Teams, Admin Center, and other consumers."
+      },
+      "status": {
+        "type": {
+          "$ref": "#/18"
+        },
+        "flags": 2,
+        "description": "The Professional Service subscription status. Server-assigned."
+      },
+      "statusReason": {
+        "type": {
+          "$ref": "#/22"
+        },
+        "flags": 2,
+        "description": "The reason for the current status. Server-assigned."
+      },
+      "quantity": {
+        "type": {
+          "$ref": "#/23"
+        },
+        "flags": 0,
+        "description": "The seat count."
+      },
+      "publisherName": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The publisher name. Server-resolved from ProductCode."
+      },
+      "planName": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The plan name. Server-resolved from ProductCode."
+      },
+      "offerName": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The offer name. Server-resolved from ProductCode."
+      },
+      "termUnit": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The term unit (ISO 8601 duration, for example P1M or P1Y). Server-resolved from ProductCode."
+      },
+      "billingPeriod": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The billing period (ISO 8601 duration). Server-resolved from ProductCode."
+      },
+      "riskPropertyBagHeader": {
+        "type": {
+          "$ref": "#/24"
+        },
+        "flags": 4,
+        "description": "The risk property bag header (JSON format). Write-only — not returned in GET responses."
+      },
+      "termStartDate": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The start date of the current term. Server-calculated."
+      },
+      "termEndDate": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The end date of the current term. Server-calculated."
+      },
+      "futureStartDate": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The future start date of the subscription commitment, when available. Server-calculated."
+      },
+      "autoRenew": {
+        "type": {
+          "$ref": "#/25"
+        },
+        "flags": 0,
+        "description": "Whether the Professional Service subscription will auto-renew upon term end."
+      },
+      "isFreeTrial": {
+        "type": {
+          "$ref": "#/25"
+        },
+        "flags": 2,
+        "description": "Whether the current term is a free trial term. Server-determined."
+      },
+      "storefront": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The storefront."
+      },
+      "purchaserEmail": {
+        "type": {
+          "$ref": "#/24"
+        },
+        "flags": 2,
+        "description": "The purchaser email. Server-derived from authenticated identity. Read-only.\n\nCustomer data (PII): NEVER returned in `List` (`listByResourceGroup`,\n`listByAzureSubscription`), `PUT`, `PATCH`, or default point `GET` responses, so\nAzure Resource Graph and control-plane caches never receive or store PII. Returned\nexclusively on single-resource point `GET` when the caller explicitly passes\n`$expandCustomerData=true` (per `ARG002`). Present as an optional property on the\nshared resource model because `RPC-Get-V1-10` requires collection `GET` `value[]`\nto use the same resource schema as point `GET`. Callers requesting customer data\nmust have appropriate authorization and handle the value per GDPR requirements.\n\n`@secret` is applied so SDK generators emit `format: password`, ensuring the value\nis redacted in logs, CLI output, and diagnostic traces."
+      },
+      "quoteId": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The quote identifier associated with the purchase."
+      },
+      "privateOfferId": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The private offer identifier."
+      },
+      "productCode": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 1,
+        "description": "The product code. Primary purchase identifier for GA — used to resolve term details server-side."
+      }
+    }
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Succeeded"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Failed"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Canceled"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Accepted"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "NotStarted"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "InProgress"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/6"
+      },
+      {
+        "$ref": "#/7"
+      },
+      {
+        "$ref": "#/8"
+      },
+      {
+        "$ref": "#/9"
+      },
+      {
+        "$ref": "#/10"
+      },
+      {
+        "$ref": "#/11"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "NotStarted"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "PendingFulfillmentStart"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Subscribed"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Unsubscribed"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Suspended"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/13"
+      },
+      {
+        "$ref": "#/14"
+      },
+      {
+        "$ref": "#/15"
+      },
+      {
+        "$ref": "#/16"
+      },
+      {
+        "$ref": "#/17"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "None"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "SuspendedInternal"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "AzureSubscriptionDeletion"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/19"
+      },
+      {
+        "$ref": "#/20"
+      },
+      {
+        "$ref": "#/21"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "IntegerType"
+  },
+  {
+    "$type": "StringType",
+    "sensitive": true
+  },
+  {
+    "$type": "BooleanType"
+  },
+  {
+    "$type": "ObjectType",
+    "name": "TrackedResourceTags",
+    "properties": {},
+    "additionalProperties": {
+      "$ref": "#/2"
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "SystemData",
+    "properties": {
+      "createdBy": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The identity that created the resource."
+      },
+      "createdByType": {
+        "type": {
+          "$ref": "#/32"
+        },
+        "flags": 0,
+        "description": "The type of identity that created the resource."
+      },
+      "createdAt": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The timestamp of resource creation (UTC)."
+      },
+      "lastModifiedBy": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The identity that last modified the resource."
+      },
+      "lastModifiedByType": {
+        "type": {
+          "$ref": "#/37"
+        },
+        "flags": 0,
+        "description": "The type of identity that last modified the resource."
+      },
+      "lastModifiedAt": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The timestamp of resource last modification (UTC)"
+      }
+    }
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "User"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Application"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "ManagedIdentity"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Key"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/28"
+      },
+      {
+        "$ref": "#/29"
+      },
+      {
+        "$ref": "#/30"
+      },
+      {
+        "$ref": "#/31"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "User"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Application"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "ManagedIdentity"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "Key"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/33"
+      },
+      {
+        "$ref": "#/34"
+      },
+      {
+        "$ref": "#/35"
+      },
+      {
+        "$ref": "#/36"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "ResourceType",
+    "name": "Microsoft.ProfessionalService/resources@2026-05-01",
+    "body": {
+      "$ref": "#/4"
+    },
+    "readableScopes": 8,
+    "writableScopes": 8
+  },
+  {
+    "$type": "ObjectType",
+    "name": "UnsubscribeOptions",
+    "properties": {
+      "unsubscribeOnly": {
+        "type": {
+          "$ref": "#/25"
+        },
+        "flags": 0,
+        "description": "Whether it is unsubscribe only."
+      },
+      "reasonCode": {
+        "type": {
+          "$ref": "#/23"
+        },
+        "flags": 0,
+        "description": "The reason code."
+      },
+      "feedback": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The feedback."
+      },
+      "deletionSource": {
+        "type": {
+          "$ref": "#/42"
+        },
+        "flags": 0,
+        "description": "The deletion source. Defaults to CustomerCancellation if not specified."
+      }
+    }
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "CustomerCancellation"
+  },
+  {
+    "$type": "StringLiteralType",
+    "value": "AzureSubscriptionDeletion"
+  },
+  {
+    "$type": "UnionType",
+    "elements": [
+      {
+        "$ref": "#/40"
+      },
+      {
+        "$ref": "#/41"
+      },
+      {
+        "$ref": "#/2"
+      }
+    ]
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ProfessionalServiceResource",
+    "properties": {
+      "properties": {
+        "type": {
+          "$ref": "#/5"
+        },
+        "flags": 0,
+        "description": "The resource-specific properties for this resource."
+      },
+      "tags": {
+        "type": {
+          "$ref": "#/44"
+        },
+        "flags": 0,
+        "description": "Resource tags."
+      },
+      "location": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 1,
+        "description": "The geo-location where the resource lives"
+      },
+      "id": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "Fully qualified resource ID for the resource. E.g. \"/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/{resourceProviderNamespace}/{resourceType}/{resourceName}\""
+      },
+      "name": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The name of the resource"
+      },
+      "type": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The type of the resource. E.g. \"Microsoft.Compute/virtualMachines\" or \"Microsoft.Storage/storageAccounts\""
+      },
+      "systemData": {
+        "type": {
+          "$ref": "#/27"
+        },
+        "flags": 2,
+        "description": "Azure Resource Manager metadata containing createdBy and modifiedBy information."
+      }
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "TrackedResourceTags",
+    "properties": {},
+    "additionalProperties": {
+      "$ref": "#/2"
+    }
+  },
+  {
+    "$type": "ResourceFunctionType",
+    "name": "unsubscribe",
+    "resourceType": "Microsoft.ProfessionalService/resources",
+    "apiVersion": "2026-05-01",
+    "output": {
+      "$ref": "#/43"
+    },
+    "input": {
+      "$ref": "#/39"
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ProfessionalServiceResourceUpdate",
+    "properties": {
+      "tags": {
+        "type": {
+          "$ref": "#/47"
+        },
+        "flags": 0,
+        "description": "Resource tags."
+      },
+      "properties": {
+        "type": {
+          "$ref": "#/48"
+        },
+        "flags": 0,
+        "description": "The resource-specific properties for this resource."
+      }
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ProfessionalServiceResourceUpdateTags",
+    "properties": {},
+    "additionalProperties": {
+      "$ref": "#/2"
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ProfessionalServiceResourceUpdateProperties",
+    "properties": {
+      "description": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "Optional description. Used as subscription display name by Teams, Admin Center, and other consumers."
+      },
+      "quantity": {
+        "type": {
+          "$ref": "#/23"
+        },
+        "flags": 0,
+        "description": "The seat count."
+      },
+      "riskPropertyBagHeader": {
+        "type": {
+          "$ref": "#/24"
+        },
+        "flags": 4,
+        "description": "The risk property bag header (JSON format). Write-only — not returned in GET responses."
+      },
+      "autoRenew": {
+        "type": {
+          "$ref": "#/25"
+        },
+        "flags": 0,
+        "description": "Whether the Professional Service subscription will auto-renew upon term end."
+      },
+      "storefront": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The storefront."
+      },
+      "quoteId": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The quote identifier associated with the purchase."
+      },
+      "privateOfferId": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The private offer identifier."
+      },
+      "productCode": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 0,
+        "description": "The product code. Primary purchase identifier for GA — used to resolve term details server-side."
+      }
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ResourceValidationResult",
+    "properties": {
+      "isValid": {
+        "type": {
+          "$ref": "#/25"
+        },
+        "flags": 1,
+        "description": "Indicates whether the proposed purchase or update passed validation."
+      },
+      "details": {
+        "type": {
+          "$ref": "#/51"
+        },
+        "flags": 1,
+        "description": "The list of validation failures. Empty when `isValid` is `true`."
+      }
+    }
+  },
+  {
+    "$type": "ObjectType",
+    "name": "ResourceValidationError",
+    "properties": {
+      "code": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 1,
+        "description": "Machine-readable validation error code."
+      },
+      "message": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 1,
+        "description": "Human-readable description of the validation failure."
+      }
+    }
+  },
+  {
+    "$type": "ArrayType",
+    "itemType": {
+      "$ref": "#/50"
+    }
+  },
+  {
+    "$type": "ResourceFunctionType",
+    "name": "validate",
+    "resourceType": "Microsoft.ProfessionalService/resources",
+    "apiVersion": "2026-05-01",
+    "output": {
+      "$ref": "#/49"
+    },
+    "input": {
+      "$ref": "#/46"
+    }
+  }
+]

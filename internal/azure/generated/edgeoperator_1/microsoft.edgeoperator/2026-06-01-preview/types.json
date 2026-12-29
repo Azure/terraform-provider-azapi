@@ -5,7 +5,7 @@
   },
   {
     "$type": "StringLiteralType",
-    "value": "Microsoft.EdgeOperator/systemConfiguration"
+    "value": "Microsoft.EdgeOperator/observabilityConfiguration"
   },
   {
     "$type": "StringType"
@@ -16,7 +16,7 @@
   },
   {
     "$type": "ObjectType",
-    "name": "Microsoft.EdgeOperator/systemConfiguration",
+    "name": "Microsoft.EdgeOperator/observabilityConfiguration",
     "properties": {
       "id": {
         "type": {
@@ -50,12 +50,12 @@
         "type": {
           "$ref": "#/5"
         },
-        "flags": 0,
+        "flags": 2,
         "description": "The resource-specific properties for this resource."
       },
       "systemData": {
         "type": {
-          "$ref": "#/22"
+          "$ref": "#/10"
         },
         "flags": 2,
         "description": "Azure Resource Manager metadata containing createdBy and modifiedBy information."
@@ -64,179 +64,65 @@
   },
   {
     "$type": "ObjectType",
-    "name": "SystemConfigurationProperties",
+    "name": "ObservabilityConfigurationProperties",
     "properties": {
-      "dnsForwarderIpAddress": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 0,
-        "description": "The IP address of the DNS forwarder used by the system. Not yet set until configured."
-      },
-      "connectionIntent": {
-        "type": {
-          "$ref": "#/8"
-        },
-        "flags": 0,
-        "description": "The connection intent for the system. Not yet set until configured."
-      },
-      "stampId": {
-        "type": {
-          "$ref": "#/9"
-        },
-        "flags": 0,
-        "description": "The identifier of the stamp hosting the system. Must be a valid GUID. Not yet set until configured."
-      },
-      "deviceResourceId": {
-        "type": {
-          "$ref": "#/2"
-        },
-        "flags": 0,
-        "description": "The resource ID of the device associated with this system configuration. Not yet set until configured."
-      },
-      "automaticUpdatePreparationStatus": {
-        "type": {
-          "$ref": "#/12"
-        },
-        "flags": 2,
-        "description": "Indicates whether the system is prepared for an automatic update."
-      },
-      "externalTimeServers": {
-        "type": {
-          "$ref": "#/13"
-        },
-        "flags": 2,
-        "description": "The external time servers configured for the system."
-      },
-      "telemetryOptOutStatus": {
-        "type": {
-          "$ref": "#/16"
-        },
-        "flags": 2,
-        "description": "Indicates whether the system has opted out of telemetry."
-      },
-      "externalDomainSuffix": {
+      "resourceGroup": {
         "type": {
           "$ref": "#/2"
         },
         "flags": 2,
-        "description": "The external domain suffix configured for the system."
+        "description": "The resource group that owns the observability configuration."
       },
-      "imageVersion": {
+      "tenantId": {
         "type": {
           "$ref": "#/2"
         },
         "flags": 2,
-        "description": "The image version currently deployed on the system."
+        "description": "The Microsoft Entra tenant ID associated with the observability configuration."
       },
-      "ingressNicPrefixLength": {
-        "type": {
-          "$ref": "#/17"
-        },
-        "flags": 2,
-        "description": "The prefix length of the ingress network interface controller (NIC)."
-      },
-      "ingressNicIpAddress": {
+      "location": {
         "type": {
           "$ref": "#/2"
         },
         "flags": 2,
-        "description": "The IP address of the ingress network interface controller (NIC)."
+        "description": "The Azure region where the observability configuration applies."
       },
-      "ingressNicDefaultGateway": {
+      "subscriptionId": {
         "type": {
           "$ref": "#/2"
         },
         "flags": 2,
-        "description": "The default gateway of the ingress network interface controller (NIC)."
+        "description": "The customer Azure subscription ID associated with observability onboarding. This is distinct from the operator subscription ID in the request URI path."
+      },
+      "servicePrincipalId": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The Microsoft Entra application ID used for observability authentication."
+      },
+      "cloud": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The cloud environment name. Defaults to `AzureCloud` when omitted by the service."
+      },
+      "originalLocation": {
+        "type": {
+          "$ref": "#/2"
+        },
+        "flags": 2,
+        "description": "The original Azure region when the service remapped the requested location."
       },
       "provisioningState": {
         "type": {
-          "$ref": "#/21"
+          "$ref": "#/9"
         },
         "flags": 2,
-        "description": "The provisioning state of the system configuration resource."
+        "description": "The provisioning state of the resource."
       }
     }
-  },
-  {
-    "$type": "StringLiteralType",
-    "value": "Connected"
-  },
-  {
-    "$type": "StringLiteralType",
-    "value": "Disconnected"
-  },
-  {
-    "$type": "UnionType",
-    "elements": [
-      {
-        "$ref": "#/6"
-      },
-      {
-        "$ref": "#/7"
-      },
-      {
-        "$ref": "#/2"
-      }
-    ]
-  },
-  {
-    "$type": "StringType",
-    "pattern": "^[{]?[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}[}]?$"
-  },
-  {
-    "$type": "StringLiteralType",
-    "value": "Enabled"
-  },
-  {
-    "$type": "StringLiteralType",
-    "value": "Disabled"
-  },
-  {
-    "$type": "UnionType",
-    "elements": [
-      {
-        "$ref": "#/10"
-      },
-      {
-        "$ref": "#/11"
-      },
-      {
-        "$ref": "#/2"
-      }
-    ]
-  },
-  {
-    "$type": "ArrayType",
-    "itemType": {
-      "$ref": "#/2"
-    }
-  },
-  {
-    "$type": "StringLiteralType",
-    "value": "Enabled"
-  },
-  {
-    "$type": "StringLiteralType",
-    "value": "Disabled"
-  },
-  {
-    "$type": "UnionType",
-    "elements": [
-      {
-        "$ref": "#/14"
-      },
-      {
-        "$ref": "#/15"
-      },
-      {
-        "$ref": "#/2"
-      }
-    ]
-  },
-  {
-    "$type": "IntegerType"
   },
   {
     "$type": "StringLiteralType",
@@ -254,13 +140,13 @@
     "$type": "UnionType",
     "elements": [
       {
-        "$ref": "#/18"
+        "$ref": "#/6"
       },
       {
-        "$ref": "#/19"
+        "$ref": "#/7"
       },
       {
-        "$ref": "#/20"
+        "$ref": "#/8"
       },
       {
         "$ref": "#/2"
@@ -280,7 +166,7 @@
       },
       "createdByType": {
         "type": {
-          "$ref": "#/27"
+          "$ref": "#/15"
         },
         "flags": 0,
         "description": "The type of identity that created the resource."
@@ -301,7 +187,7 @@
       },
       "lastModifiedByType": {
         "type": {
-          "$ref": "#/32"
+          "$ref": "#/20"
         },
         "flags": 0,
         "description": "The type of identity that last modified the resource."
@@ -335,16 +221,16 @@
     "$type": "UnionType",
     "elements": [
       {
-        "$ref": "#/23"
+        "$ref": "#/11"
       },
       {
-        "$ref": "#/24"
+        "$ref": "#/12"
       },
       {
-        "$ref": "#/25"
+        "$ref": "#/13"
       },
       {
-        "$ref": "#/26"
+        "$ref": "#/14"
       },
       {
         "$ref": "#/2"
@@ -371,16 +257,16 @@
     "$type": "UnionType",
     "elements": [
       {
-        "$ref": "#/28"
+        "$ref": "#/16"
       },
       {
-        "$ref": "#/29"
+        "$ref": "#/17"
       },
       {
-        "$ref": "#/30"
+        "$ref": "#/18"
       },
       {
-        "$ref": "#/31"
+        "$ref": "#/19"
       },
       {
         "$ref": "#/2"
@@ -389,11 +275,11 @@
   },
   {
     "$type": "ResourceType",
-    "name": "Microsoft.EdgeOperator/systemConfiguration@2026-06-01-preview",
+    "name": "Microsoft.EdgeOperator/observabilityConfiguration@2026-06-01-preview",
     "body": {
       "$ref": "#/4"
     },
     "readableScopes": 4,
-    "writableScopes": 4
+    "writableScopes": 0
   }
 ]
