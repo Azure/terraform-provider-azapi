@@ -7,6 +7,7 @@ import (
 	"github.com/Azure/terraform-provider-azapi/internal/acceptance"
 	"github.com/Azure/terraform-provider-azapi/internal/acceptance/check"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestAccDataPlaneResource_keyVaultKey(t *testing.T) {
@@ -24,6 +25,38 @@ func TestAccDataPlaneResource_keyVaultKey(t *testing.T) {
 			Config: r.keyVaultKeyUpdate(data),
 			Check: resource.ComposeTestCheckFunc(
 				check.That(data.ResourceName).ExistsInAzure(DataPlaneResource{}),
+			),
+		},
+	})
+}
+
+func TestAccDataPlaneResource_keyVaultKeyRotationPolicy(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azapi_data_plane_resource", "test")
+	r := DataPlaneResource{}
+
+	data.ResourceTest(t, r, []resource.TestStep{
+		{
+			Config: r.keyVaultKeyRotationPolicy(data, "P90D"),
+			Check: resource.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+			),
+		},
+		{
+			Config: r.keyVaultKeyRotationPolicy(data, "P60D"),
+			Check: resource.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+			),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(data.ResourceName, plancheck.ResourceActionUpdate),
+				},
+			},
+		},
+		{
+			// A DELETE request to the rotation policy URL deletes the key, so check that the key still exists.
+			Config: r.keyVaultKeyWithoutRotationPolicy(data),
+			Check: resource.ComposeTestCheckFunc(
+				check.That("azapi_data_plane_resource.key").ExistsInAzure(r),
 			),
 		},
 	})
@@ -142,7 +175,8 @@ resource "azapi_resource_action" "add_accesspolicy" {
         permissions = {
           keys = [
             "Get", "Create", "Delete", "List", "Update", "Restore", "Recover",
-            "UnwrapKey", "WrapKey", "Purge", "Encrypt", "Decrypt", "Sign", "Verify"
+            "UnwrapKey", "WrapKey", "Purge", "Encrypt", "Decrypt", "Sign", "Verify",
+            "GetRotationPolicy", "SetRotationPolicy"
           ]
         }
       }]
@@ -152,6 +186,59 @@ resource "azapi_resource_action" "add_accesspolicy" {
 
 
 `, data.LocationPrimary, data.RandomString)
+}
+
+func (r DataPlaneResource) keyVaultKeyWithoutRotationPolicy(data acceptance.TestData) string {
+	return fmt.Sprintf(`
+%[1]s
+
+resource "azapi_data_plane_resource" "key" {
+  type      = "Microsoft.KeyVault/vaults/keys@7.4"
+  parent_id = trimsuffix(trimprefix(azapi_resource.vault.output.vaultUri, "https://"), "/")
+  name      = "acctest%[2]s"
+  body = {
+    kty      = "RSA"
+    key_size = 2048
+    key_ops  = ["wrapKey", "unwrapKey"]
+  }
+
+  depends_on = [
+    azapi_resource_action.add_accesspolicy
+  ]
+}`, r.keyVaultKeyTemplate(data), data.RandomString)
+}
+
+func (r DataPlaneResource) keyVaultKeyRotationPolicy(data acceptance.TestData, timeAfterCreate string) string {
+	return fmt.Sprintf(`
+%[1]s
+
+resource "azapi_data_plane_resource" "test" {
+  type      = "Microsoft.KeyVault/vaults/keys/rotationPolicy@7.4"
+  parent_id = azapi_data_plane_resource.key.id
+  body = {
+    lifetimeActions = [
+      {
+        trigger = {
+          timeAfterCreate = "%[2]s"
+        }
+        action = {
+          type = "Rotate"
+        }
+      },
+      {
+        trigger = {
+          timeBeforeExpiry = "P30D"
+        }
+        action = {
+          type = "Notify"
+        }
+      },
+    ]
+    attributes = {
+      expiryTime = "P1Y"
+    }
+  }
+}`, r.keyVaultKeyWithoutRotationPolicy(data), timeAfterCreate)
 }
 
 func (r DataPlaneResource) foundryAgent(data acceptance.TestData) string {
