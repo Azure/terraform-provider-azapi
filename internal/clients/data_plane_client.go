@@ -209,9 +209,11 @@ func (client *DataPlaneClient) cachedPipeline(rawUrl string) (runtime.Pipeline, 
 	}
 	serviceName := cloud.ResourceManager
 	cloudConfig := client.clientOptions.Cloud
-	host := parsedUrl.Host
+	host := strings.ToLower(parsedUrl.Hostname())
 	for name, serviceConfiguration := range cloudConfig.Services {
-		if strings.HasSuffix(host, strings.TrimPrefix(serviceConfiguration.Endpoint, "https://")) {
+		endpointHost := strings.ToLower(strings.TrimPrefix(serviceConfiguration.Endpoint, "https://"))
+		endpointHost = strings.Trim(endpointHost, "./")
+		if endpointHost != "" && (host == endpointHost || strings.HasSuffix(host, "."+endpointHost)) {
 			serviceName = name
 			break
 		}
