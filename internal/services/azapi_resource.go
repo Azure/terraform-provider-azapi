@@ -900,7 +900,7 @@ func (r *AzapiResource) CreateUpdate(ctx context.Context, requestConfig tfsdk.Co
 		diagnostics.AddError("Invalid body", fmt.Sprintf(`The argument "body" is invalid: %s`, err.Error()))
 		return
 	}
-	if diagnostics.Append(expandBody(body, *plan)...); diagnostics.HasError() {
+	if diagnostics.Append(expandBody(body, *plan, id.ResourceDef)...); diagnostics.HasError() {
 		return
 	}
 	sensitiveBodyVersionInState := types.MapNull(types.StringType)
@@ -924,7 +924,7 @@ func (r *AzapiResource) CreateUpdate(ctx context.Context, requestConfig tfsdk.Co
 		// handle the case that identity block was once set, now it's removed
 		if stateIdentity := identity.FromList(state.Identity); body["identity"] == nil && stateIdentity.Type.ValueString() != string(identity.None) {
 			noneIdentity := identity.Model{Type: types.StringValue(string(identity.None))}
-			out, _ := identity.ExpandIdentity(noneIdentity)
+			out, _ := identity.ExpandIdentity(noneIdentity, id.ResourceDef)
 			body["identity"] = out
 		}
 	}
@@ -1714,7 +1714,7 @@ func (r *AzapiResource) locationWithDefaultLocation(configLocation types.String,
 	return types.StringNull()
 }
 
-func expandBody(body map[string]interface{}, model AzapiResourceModel) diag.Diagnostics {
+func expandBody(body map[string]interface{}, model AzapiResourceModel, resourceDef *aztypes.ResourceType) diag.Diagnostics {
 	if body == nil {
 		return diag.Diagnostics{}
 	}
@@ -1726,7 +1726,7 @@ func expandBody(body map[string]interface{}, model AzapiResourceModel) diag.Diag
 	}
 	if body["identity"] == nil && !model.Identity.IsNull() && !model.Identity.IsUnknown() {
 		identityModel := identity.FromList(model.Identity)
-		out, err := identity.ExpandIdentity(identityModel)
+		out, err := identity.ExpandIdentity(identityModel, resourceDef)
 		if err != nil {
 			return diag.Diagnostics{
 				diag.NewErrorDiagnostic("Invalid configuration", fmt.Sprintf(`The argument "identity" is invalid: value: %s, err: %+v`, model.Identity.String(), err)),

@@ -93,7 +93,7 @@ func Validate(ctx context.Context, client *clients.ResourceClient, resourceType 
 	}
 
 	resource := make(map[string]interface{})
-	err = unmarshalPreflightBody(body, identity, &resource)
+	err = unmarshalPreflightBody(body, identity, id.ResourceDef, &resource)
 	if err != nil {
 		tflog.Warn(ctx, fmt.Sprintf("Skipping preflight validation for resource %s because the body is invalid: %v", resourceType, err))
 		return nil
@@ -155,7 +155,7 @@ func ResourceAndParentName(resourceId, scopeId string) (string, error) {
 	return resourceAndParentName, nil
 }
 
-func unmarshalPreflightBody(input types.Dynamic, identityList types.List, out *map[string]interface{}) error {
+func unmarshalPreflightBody(input types.Dynamic, identityList types.List, resourceDef *aztypes.ResourceType, out *map[string]interface{}) error {
 	if input.IsNull() || input.IsUnknown() || input.IsUnderlyingValueUnknown() {
 		return fmt.Errorf("input is null or unknown")
 	}
@@ -188,7 +188,7 @@ func unmarshalPreflightBody(input types.Dynamic, identityList types.List, out *m
 
 	if (*out)["identity"] == nil && !identityList.IsNull() && !identityList.IsUnknown() {
 		identityModel := identity.FromList(identityList)
-		expandedIdentity, err := identity.ExpandIdentity(identityModel)
+		expandedIdentity, err := identity.ExpandIdentity(identityModel, resourceDef)
 		if err != nil {
 			return err
 		}

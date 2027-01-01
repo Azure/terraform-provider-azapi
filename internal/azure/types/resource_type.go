@@ -48,6 +48,31 @@ func (t *ResourceType) Validate(body attr.Value, path string) []error {
 	return errors
 }
 
+func (t *ResourceType) StringLiterals(path ...string) []string {
+	if t == nil {
+		return nil
+	}
+	ref := t.Body
+	for _, name := range path {
+		if ref == nil || ref.Type == nil {
+			return nil
+		}
+		objectType, ok := (*ref.Type).(*ObjectType)
+		if !ok {
+			return nil
+		}
+		ref = objectType.Properties[name].Type
+	}
+	if ref == nil || ref.Type == nil {
+		return nil
+	}
+	unionType, ok := (*ref.Type).(*UnionType)
+	if !ok {
+		return nil
+	}
+	return unionType.stringLiterals()
+}
+
 func (t *ResourceType) AsTypeBase() *TypeBase {
 	typeBase := TypeBase(t)
 	return &typeBase

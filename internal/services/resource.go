@@ -73,6 +73,7 @@ func schemaValidate(config *AzapiResourceModel) error {
 					"type": types.StringType,
 				}
 				identityModel := identity.FromList(config.Identity)
+				identityModel.Type = identity.TypeInSchema(identityModel.Type, resourceDef)
 				if len(identityModel.IdentityIDs.Elements()) != 0 {
 					identityAttributeTypes["userAssignedIdentities"] = types.MapType{ElemType: types.DynamicType}
 					elements := make(map[string]attr.Value)
