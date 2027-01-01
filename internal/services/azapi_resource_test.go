@@ -237,6 +237,27 @@ func TestAccGenericResource_identity(t *testing.T) {
 	})
 }
 
+func TestAccGenericResource_identityWithCustomerManagedKey(t *testing.T) {
+	data := acceptance.BuildTestData(t, "azapi_resource", "test")
+	r := GenericResource{}
+
+	data.ResourceTest(t, r, []resource.TestStep{
+		{
+			Config: r.identityWithCustomerManagedKey(data, "created"),
+			Check: resource.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+			),
+		},
+		{
+			Config: r.identityWithCustomerManagedKey(data, "updated"),
+			Check: resource.ComposeTestCheckFunc(
+				check.That(data.ResourceName).ExistsInAzure(r),
+				check.That(data.ResourceName).Key("tags.key").HasValue("updated"),
+			),
+		},
+	})
+}
+
 func TestAccGenericResource_defaultTags(t *testing.T) {
 	acceptance.SkipIfCoreAcctestsOnly(t, "Acctest subscription has no quota to run this test (Automation accounts quota exceeded)")
 	data := acceptance.BuildTestData(t, "azapi_resource", "test")
@@ -1283,6 +1304,112 @@ resource "azapi_resource" "test" {
   }
 }
 `, r.template(data), data.RandomString, data.LocationPrimary)
+}
+
+func (r GenericResource) identityWithCustomerManagedKey(data acceptance.TestData, tag string) string {
+	return fmt.Sprintf(`
+%[1]s
+
+data "azapi_client_config" "current" {}
+
+resource "azapi_resource" "userAssignedIdentity" {
+  type                   = "Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31"
+  name                   = "acctest%[2]s"
+  parent_id              = azapi_resource.resourceGroup.id
+  location               = azapi_resource.resourceGroup.location
+  response_export_values = ["properties.principalId"]
+}
+
+resource "azapi_resource" "vault" {
+  type      = "Microsoft.KeyVault/vaults@2026-02-01"
+  name      = "acctest%[2]s"
+  parent_id = azapi_resource.resourceGroup.id
+  location  = azapi_resource.resourceGroup.location
+  body = {
+    properties = {
+      sku = {
+        family = "A"
+        name   = "standard"
+      }
+      tenantId                  = data.azapi_client_config.current.tenant_id
+      softDeleteRetentionInDays = 7
+      enablePurgeProtection     = true
+      enableRbacAuthorization   = false
+      accessPolicies = [
+        {
+          tenantId = data.azapi_client_config.current.tenant_id
+          objectId = azapi_resource.userAssignedIdentity.output.properties.principalId
+          permissions = {
+            keys = ["get", "wrapKey", "unwrapKey"]
+          }
+        }
+      ]
+    }
+  }
+}
+
+resource "azapi_resource_action" "key" {
+  type        = "Microsoft.KeyVault/vaults/keys@2026-02-01"
+  resource_id = "${azapi_resource.vault.id}/keys/acctest"
+  method      = "PUT"
+  body = {
+    properties = {
+      kty     = "RSA"
+      keySize = 2048
+      keyOps  = ["wrapKey", "unwrapKey"]
+    }
+  }
+}
+
+resource "azapi_resource" "test" {
+  type      = "Microsoft.Storage/storageAccounts@2023-05-01"
+  name      = "acctest%[2]s"
+  parent_id = azapi_resource.resourceGroup.id
+  location  = azapi_resource.resourceGroup.location
+
+  identity {
+    type         = "SystemAssigned, UserAssigned"
+    identity_ids = [azapi_resource.userAssignedIdentity.id]
+  }
+
+  body = {
+    kind = "StorageV2"
+    sku = {
+      name = "Standard_LRS"
+    }
+    properties = {
+      encryption = {
+        requireInfrastructureEncryption = true
+      }
+    }
+  }
+
+  tags = {
+    key = "%[3]s"
+  }
+}
+
+resource "azapi_update_resource" "customerManagedKey" {
+  type        = "Microsoft.Storage/storageAccounts@2023-05-01"
+  resource_id = azapi_resource.test.id
+  body = {
+    properties = {
+      encryption = {
+        keySource = "Microsoft.Keyvault"
+        identity = {
+          userAssignedIdentity = azapi_resource.userAssignedIdentity.id
+        }
+        keyvaultproperties = {
+          keyname     = "acctest"
+          keyvaulturi = "https://${azapi_resource.vault.name}.vault.azure.net"
+        }
+      }
+    }
+  }
+
+  depends_on = [azapi_resource_action.key]
+}
+`, r.template(data), data.RandomString, tag)
 }
 
 func (r GenericResource) completeJsonBody(data acceptance.TestData) string {

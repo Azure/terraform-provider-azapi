@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	aztypes "github.com/Azure/terraform-provider-azapi/internal/azure/types"
 	"github.com/Azure/terraform-provider-azapi/internal/services/common"
 	"github.com/Azure/terraform-provider-azapi/internal/services/parse"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -63,10 +64,19 @@ func (m Model) ObjectType() attr.Type {
 	return types.ObjectType{AttrTypes: m.AttrType()}
 }
 
-func ExpandIdentity(input Model) (interface{}, error) {
+func TypeInSchema(identityType types.String, resourceDef *aztypes.ResourceType) types.String {
+	for _, literal := range resourceDef.StringLiterals("identity", "type") {
+		if strings.ReplaceAll(literal, " ", "") == strings.ReplaceAll(identityType.ValueString(), " ", "") {
+			return types.StringValue(literal)
+		}
+	}
+	return identityType
+}
+
+func ExpandIdentity(input Model, resourceDef *aztypes.ResourceType) (interface{}, error) {
 	config := map[string]interface{}{}
 	identityType := IdentityType(input.Type.ValueString())
-	config["type"] = identityType
+	config["type"] = TypeInSchema(input.Type, resourceDef).ValueString()
 	identityIds := input.IdentityIDs.Elements()
 	userAssignedIdentities := make(map[string]interface{}, len(identityIds))
 	if len(identityIds) != 0 {

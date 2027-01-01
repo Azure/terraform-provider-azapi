@@ -46,14 +46,7 @@ func (t *UnionType) Validate(body attr.Value, path string) []error {
 		}
 	}
 	if !valid {
-		options := make([]string, 0)
-		for _, element := range t.Elements {
-			if element.Type != nil {
-				if stringLiteralType, ok := (*element.Type).(*StringLiteralType); ok {
-					options = append(options, stringLiteralType.Value)
-				}
-			}
-		}
+		options := t.stringLiterals()
 		if len(options) == 0 {
 			errors = append(errors, utils.ErrorNotMatchAny(path))
 		} else {
@@ -65,6 +58,18 @@ func (t *UnionType) Validate(body attr.Value, path string) []error {
 		}
 	}
 	return errors
+}
+
+func (t *UnionType) stringLiterals() []string {
+	literals := make([]string, 0)
+	for _, element := range t.Elements {
+		if element.Type != nil {
+			if stringLiteralType, ok := (*element.Type).(*StringLiteralType); ok {
+				literals = append(literals, stringLiteralType.Value)
+			}
+		}
+	}
+	return literals
 }
 
 func (t *UnionType) AsTypeBase() *TypeBase {

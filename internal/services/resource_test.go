@@ -5,9 +5,34 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/Azure/terraform-provider-azapi/internal/azure/identity"
 	"github.com/Azure/terraform-provider-azapi/internal/services/dynamic"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
+
+func Test_SchemaValidate_identityTypeInSchema(t *testing.T) {
+	body, err := dynamic.FromJSONImplied([]byte(`{"properties":{"databaseAccountOfferType":"Standard","locations":[{"locationName":"westeurope"}]}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = schemaValidate(&AzapiResourceModel{
+		Type:     types.StringValue("Microsoft.DocumentDB/databaseAccounts@2024-11-15"),
+		Name:     types.StringValue("example"),
+		Location: types.StringValue("westeurope"),
+		Body:     body,
+		Identity: identity.ToList(identity.Model{
+			Type: types.StringValue("SystemAssigned, UserAssigned"),
+			IdentityIDs: types.ListValueMust(types.StringType, []attr.Value{
+				types.StringValue("/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.ManagedIdentity/userAssignedIdentities/example"),
+			}),
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
 
 func Test_FlattenOutputJMES(t *testing.T) {
 	testcases := []struct {

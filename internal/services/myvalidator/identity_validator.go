@@ -30,7 +30,7 @@ func (identityValidator) ValidateObject(ctx context.Context, req validator.Objec
 		return
 	}
 
-	if _, err := identity.ExpandIdentity(model); err != nil {
+	if _, err := identity.ExpandIdentity(model, nil); err != nil {
 		resp.Diagnostics.AddAttributeError(req.Path, "Invalid `identity` block", err.Error())
 	}
 }
